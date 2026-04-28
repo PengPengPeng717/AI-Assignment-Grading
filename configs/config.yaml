@@ -1,0 +1,26 @@
+server:
+  port: 8080
+  mode: debug
+
+database:
+  host: localhost
+  port: 3306
+  user: root
+  password: root
+  dbname: homework_correction
+  charset: utf8mb4
+  max_open_conns: 20
+  max_idle_conns: 10
+
+external_services:
+  base_url: https://jzx-ai-lab-app-dev.91jzx.cn/exam
+  layout_qps: 10
+  ocr_qps: 15
+  solve_qps: 5
+  grade_qps: 30
+  timeout_seconds: 30
+  max_retries: 3
+
+retry:
+  backoff_base_ms: 1000
+  max_retries: 3
