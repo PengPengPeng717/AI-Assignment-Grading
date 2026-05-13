@@ -20,13 +20,14 @@ type QuestionProcessor struct {
 // Process loads text from the job image (using question bboxes), solves, grades, and persists the outcome.
 // External QPS is enforced inside each client. On any step failure the question is marked failed in DB
 // and no error is returned unless persisting the failure state fails or ctx is cancelled.
-func (p *QuestionProcessor) Process(ctx context.Context, imageURL string, question *models.Question) error {
+func (p *QuestionProcessor) Process(ctx context.Context, job *models.Job, question *models.Question) error {
 	if p == nil || question == nil {
 		return fmt.Errorf("question processor or question is nil")
 	}
-	if imageURL == "" {
-		return p.fail(ctx, question, "image_url is empty")
+	if job == nil || job.ImageURL == "" {
+		return p.fail(ctx, question, "job image_url is empty")
 	}
+	imageURL := job.ImageURL
 
 	qOCR, err := p.OCR.Recognize(ctx, imageURL, &question.QuestionBBox)
 	if err != nil {

@@ -61,12 +61,12 @@ func (p *JobProcessor) ProcessJob(ctx context.Context, jobID string) error {
 			QuestionNumber: i + 1,
 			QuestionType:   firstNonEmpty(strings.TrimSpace(pair.Q.QuestionType), qTypeDefault, models.QuestionTypeChoice),
 			Subject:        firstNonEmpty(subject, models.SubjectMath),
-			QuestionBBox:     toModelBBox(pair.Q.BBox),
-			AnswerBBox:       toModelBBox(pair.A.BBox),
-			FullScore:        1.0,
-			Status:           models.QuestionStatusProcessing,
-			CreatedAt:        now,
-			UpdatedAt:        now,
+			QuestionBBox:   toModelBBox(pair.Q.BBox),
+			AnswerBBox:     toModelBBox(pair.A.BBox),
+			FullScore:      1.0,
+			Status:         models.QuestionStatusProcessing,
+			CreatedAt:      now,
+			UpdatedAt:      now,
 		}
 		if err := p.Repo.CreateQuestion(ctx, q); err != nil {
 			return fmt.Errorf("create question: %w", err)
@@ -99,7 +99,7 @@ func (p *JobProcessor) ProcessJob(ctx context.Context, jobID string) error {
 					_ = p.Repo.UpdateQuestionError(ctx, qu.ID, msg, models.QuestionStatusFailed)
 				}
 			}()
-			_ = p.Question.Process(ctx, job.ImageURL, qu)
+			_ = p.Question.Process(ctx, job, qu)
 		}(qu)
 	}
 	wg.Wait()

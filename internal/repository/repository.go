@@ -105,6 +105,23 @@ func (r *Repository) GetJob(ctx context.Context, jobID string) (*models.Job, err
 	return &j, nil
 }
 
+// UpdateJobTotalQuestions sets how many questions were detected for a job.
+func (r *Repository) UpdateJobTotalQuestions(ctx context.Context, jobID string, totalQuestions int) error {
+	const q = `UPDATE jobs SET total_questions = ?, updated_at = ? WHERE id = ?`
+	res, err := r.db.ExecContext(ctx, q, totalQuestions, time.Now().UTC(), jobID)
+	if err != nil {
+		return fmt.Errorf("update job total questions: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("rows affected: %w", err)
+	}
+	if n == 0 {
+		return fmt.Errorf("job %s not found", jobID)
+	}
+	return nil
+}
+
 // UpdateJobStatus updates processing fields on a job.
 func (r *Repository) UpdateJobStatus(ctx context.Context, jobID string, status string, completedQuestions int, totalScore float64) error {
 	const q = `UPDATE jobs SET status = ?, completed_questions = ?, total_score = ?, updated_at = ? WHERE id = ?`
@@ -210,6 +227,43 @@ func (r *Repository) GetQuestionsByJobID(ctx context.Context, jobID string) ([]*
 		return nil, fmt.Errorf("iterate questions: %w", err)
 	}
 	return out, nil
+}
+
+// UpdateQuestionAfterPipeline persists OCR, solve, and grading outputs for a successfully processed question.
+func (r *Repository) UpdateQuestionAfterPipeline(ctx context.Context, q *models.Question) error {
+	if q == nil {
+		return fmt.Errorf("question is nil")
+	}
+	var isCorrect interface{}
+	if q.IsCorrect != nil {
+		isCorrect = *q.IsCorrect
+	}
+	const sqlStmt = `UPDATE questions SET
+		question_text = ?, user_answer = ?, standard_answer = ?, answer_analysis = ?,
+		question_ocr_confidence = ?, answer_ocr_confidence = ?,
+		is_correct = ?, score = ?, full_score = ?, feedback = ?,
+		difficulty = ?, knowledge_points = ?,
+		status = ?, error_message = ?, updated_at = ?
+	WHERE id = ?`
+	res, err := r.db.ExecContext(ctx, sqlStmt,
+		q.QuestionText, q.UserAnswer, q.StandardAnswer, q.AnswerAnalysis,
+		q.QuestionOCRConfidence, q.AnswerOCRConfidence,
+		isCorrect, q.Score, q.FullScore, q.Feedback,
+		q.Difficulty, q.KnowledgePoints,
+		q.Status, q.ErrorMessage, time.Now().UTC(),
+		q.ID,
+	)
+	if err != nil {
+		return fmt.Errorf("update question after pipeline: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("rows affected: %w", err)
+	}
+	if n == 0 {
+		return fmt.Errorf("question %s not found", q.ID)
+	}
+	return nil
 }
 
 // UpdateQuestionResult updates grading outcome for a question.
